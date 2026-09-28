@@ -132,7 +132,7 @@ let starredSet = getSet("stickers_starred");
 let hiddenSet = getSet("stickers_hidden");
 
 // ─── Gallery logic ───
-const TOTAL = 123;
+const TOTAL = 138;
 const allStickers = Array.from(
   { length: TOTAL },
   (_, i) => `assets/${i + 1}.webp`,
