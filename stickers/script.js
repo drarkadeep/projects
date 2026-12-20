@@ -14,27 +14,55 @@
   const header = document.getElementById("siteHeader");
   let isCollapsed = false;
   let ticking = false;
+  let needsRemeasure = false;
   const COLLAPSE_AT = 80;
   const EXPAND_AT = 30;
 
-  window.addEventListener("scroll", () => {
-    if (!ticking) {
-      window.requestAnimationFrame(() => {
-        const y = window.scrollY;
-        if (!isCollapsed && y > COLLAPSE_AT) {
-          header.classList.add("collapsed");
-          console.log(`[COLLAPSED] scrollY=${y}`);
-          isCollapsed = true;
-        } else if (isCollapsed && y <= EXPAND_AT) {
-          header.classList.remove("collapsed");
-          console.log(`[EXPANDED] scrollY=${y}`);
-          isCollapsed = false;
-        }
-        ticking = false;
-      });
-      ticking = true;
+  function syncExpandedHeight() {
+    if (isCollapsed) {
+      needsRemeasure = true;
+      return;
     }
-  });
+    const h = header.offsetHeight;
+    if (h > 0) {
+      document.documentElement.style.setProperty(
+        "--header-expanded-h",
+        `${h}px`,
+      );
+      needsRemeasure = false;
+    }
+  }
+
+  syncExpandedHeight();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncExpandedHeight);
+  }
+  window.addEventListener("resize", syncExpandedHeight, { passive: true });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const y = window.scrollY;
+          if (!isCollapsed && y > COLLAPSE_AT) {
+            syncExpandedHeight();
+            header.classList.add("collapsed");
+            isCollapsed = true;
+          } else if (isCollapsed && y <= EXPAND_AT) {
+            header.classList.remove("collapsed");
+            isCollapsed = false;
+            if (needsRemeasure) {
+              requestAnimationFrame(() => setTimeout(syncExpandedHeight, 400));
+            }
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
+    },
+    { passive: true },
+  );
 })();
 
 // ─── Info modal ───
